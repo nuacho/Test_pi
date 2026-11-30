@@ -206,8 +206,8 @@ bash deploy.sh
 2. Заливает по SCP на сервер в `/tmp`.
 3. На сервере: при отсутствии ставит Docker, распаковывает в `/opt/todo-app`,
    создаёт systemd-сервис `todo-app` (docker compose up --build), перезапускает его.
-4. Ждёт HTTP 200 на `http://127.0.0.1:3000/api/todos`, иначе показывает
-   `journalctl -u todo-app`.
+4. Ждёт HTTP 200 на `http://127.0.0.1:3000/api/health` (открытый health-check,
+   не требующий сессии), иначе показывает `journalctl -u todo-app`.
 
 **Итоговый порядок обновления прод-версии:** внести правки → закоммитить →
 запушить в `origin/main` → `bash deploy.sh` → проверить
@@ -217,9 +217,10 @@ bash deploy.sh
 
 - Лог backend: `backend.log` в корне; лог Vite: `vite.log`.
 - Ошибки в браузере: `list_console_messages` (chrome-devtools).
-- Проверка API: `curl http://localhost:3001/api/todos` (напрямую),
-  `http://localhost:5173/api/todos` (через прокси Vite),
-  `https://nuacho.hopto.org/api/todos` (прод).
+- Проверка API: `curl http://localhost:3001/api/health` (без сессии),
+  `http://localhost:5173/api/todos` (через прокси Vite, нужна сессия),
+  `https://nuacho.hopto.org/api/health` (прод). Сценарий аутентификации:
+  register → cookie jar → todos → logout (см. спек `docs/tasks/2026-11-30-user-auth.md`).
 - Посмотреть содержимое локальной БД: `node -e "..."` с `node:sqlite` или любой
   SQLite-клиент по пути `apps/backend/data/todos.db`. БД прода — на сервере
   в volume `todo-app_todo-data` (`docker exec todo-app ls -la /app/apps/backend/data`).
