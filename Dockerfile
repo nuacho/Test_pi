@@ -20,6 +20,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 # БД внутри контейнера живёт в volume (см. docker-compose.yml)
 ENV DB_PATH=/app/apps/backend/data/todos.db
+# Куки сессии — только по HTTPS (в проде терминирует nginx-proxy)
+ENV COOKIE_SECURE=1
 
 # backend не имеет внешних зависимостей — копируем только исходники
 COPY apps/backend ./apps/backend

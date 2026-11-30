@@ -1,7 +1,12 @@
 <script setup>
+import { tasksLabel } from '../utils/plural.js'
+
 defineProps({
   total: { type: Number, default: 0 },
+  username: { type: String, default: '' },
 })
+
+const emit = defineEmits(['logout'])
 </script>
 
 <template>
@@ -15,5 +20,21 @@ defineProps({
       Список задач
       <span v-if="total" class="tracking-normal normal-case text-slate-500">· {{ total }} всего</span>
     </p>
+    <div
+      v-if="username"
+      class="mt-2 flex items-center justify-between text-xs text-slate-400"
+    >
+      <span>
+        Вы вошли как
+        <span class="font-semibold text-sky-400">{{ username }}</span>
+      </span>
+      <button
+        type="button"
+        class="underline underline-offset-2 transition hover:text-red-400"
+        @click="emit('logout')"
+      >
+        Выйти
+      </button>
+    </div>
   </header>
 </template>

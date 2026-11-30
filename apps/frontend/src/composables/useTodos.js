@@ -1,60 +1,58 @@
-import { computed, ref } from 'vue'
-
-// Все запросы идут на относительный путь /api — в dev это проксируется
-// Vite на localhost:3001, в production backend и фронтенд живут на одном
-// origin, так что прокси не нужен.
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
-    ...options,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  })
-
-  if (!response.ok) {
-    let message = `HTTP ${response.status}`
-    try {
-      const data = await response.json()
-      if (data?.error) message = data.error
-    } catch {
-      /* тело не JSON — оставляем HTTP-статус */
-    }
-    throw new Error(message)
-  }
-
-  if (response.status === 204) return null
-  return response.json()
-}
+import { computed, ref, watch } from 'vue'
+import { api, ApiError } from '../api.js'
+import { useAuth } from './useAuth.js'
 
 export function useTodos() {
+  const { user, forceLogout } = useAuth()
+
   const todos = ref([])
   const filter = ref('all')
   const draft = ref('')
   const loading = ref(true)
   const error = ref('')
 
+  // 401 в любом запросе = сессия истекла → показываем форму входа
+  function handleError(e, message) {
+    if (e instanceof ApiError && e.status === 401) {
+      forceLogout()
+      return
+    }
+    error.value = `${message}: ${e.message}`
+  }
+
   async function load() {
+    if (!user.value) {
+      todos.value = []
+      loading.value = false
+      return
+    }
     loading.value = true
     error.value = ''
     try {
       todos.value = await api('/api/todos')
     } catch (e) {
-      error.value = `Не удалось загрузить задачи: ${e.message}`
+      handleError(e, 'Не удалось загрузить задачи')
     } finally {
       loading.value = false
     }
   }
 
-  load()
-
-  async function refresh() {
-    try {
-      todos.value = await api('/api/todos')
-      error.value = ''
-    } catch (e) {
-      error.value = `Ошибка синхронизации: ${e.message}`
-      await load()
-    }
-  }
+  // Загружаем список при входе, очищаем при выходе
+  watch(
+    user,
+    (value) => {
+      if (value) {
+        load()
+      } else {
+        todos.value = []
+        draft.value = ''
+        filter.value = 'all'
+        error.value = ''
+        loading.value = false
+      }
+    },
+    { immediate: true }
+  )
 
   async function add(text = draft.value) {
     const value = String(text ?? '').trim()
@@ -70,7 +68,7 @@ export function useTodos() {
       error.value = ''
       return true
     } catch (e) {
-      error.value = `Не удалось добавить задачу: ${e.message}`
+      handleError(e, 'Не удалось добавить задачу')
       return false
     }
   }
@@ -87,7 +85,7 @@ export function useTodos() {
       })
       error.value = ''
     } catch (e) {
-      error.value = `Ошибка: ${e.message}`
+      handleError(e, 'Ошибка')
       await refresh()
     }
   }
@@ -114,7 +112,7 @@ export function useTodos() {
       error.value = ''
       return true
     } catch (e) {
-      error.value = `Ошибка: ${e.message}`
+      handleError(e, 'Ошибка')
       await refresh()
       return false
     }
@@ -127,7 +125,7 @@ export function useTodos() {
       await api(`/api/todos/${id}`, { method: 'DELETE' })
       error.value = ''
     } catch (e) {
-      error.value = `Ошибка: ${e.message}`
+      handleError(e, 'Ошибка')
       todos.value = snapshot
     }
   }
@@ -139,7 +137,7 @@ export function useTodos() {
       await api('/api/todos/done', { method: 'DELETE' })
       error.value = ''
     } catch (e) {
-      error.value = `Ошибка: ${e.message}`
+      handleError(e, 'Ошибка')
       todos.value = snapshot
     }
   }
@@ -151,8 +149,19 @@ export function useTodos() {
       await api('/api/todos', { method: 'DELETE' })
       error.value = ''
     } catch (e) {
-      error.value = `Ошибка: ${e.message}`
+      handleError(e, 'Ошибка')
       todos.value = snapshot
+    }
+  }
+
+  async function refresh() {
+    if (!user.value) return
+    try {
+      todos.value = await api('/api/todos')
+      error.value = ''
+    } catch (e) {
+      handleError(e, 'Ошибка синхронизации')
+      await load()
     }
   }
 
