@@ -217,6 +217,11 @@ async function handleApi(req, res, urlPath, session) {
   const method = req.method
   const userId = session.userId
 
+  if (urlPath === '/api/health' && method === 'GET') {
+    // Открытый health-check (без аутентификации) — для deploy.sh и Docker HEALTHCHECK
+    return sendJson(res, 200, { ok: true })
+  }
+
   if (urlPath === '/api/auth/me' && method === 'GET') {
     return sendJson(res, 200, { id: userId, username: session.username })
   }
@@ -319,6 +324,10 @@ const server = http.createServer((req, res) => {
   }
   if (urlPath.startsWith('/api/auth/login')) {
     handleAuth(req, res, urlPath).catch(handleApiError(res))
+    return
+  }
+  if (urlPath === '/api/health') {
+    sendJson(res, 200, { ok: true })
     return
   }
 

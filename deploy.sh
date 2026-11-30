@@ -114,7 +114,7 @@ systemctl restart "\$SERVICE"
 
 # ждём, пока приложение начнёт отвечать
 for i in \$(seq 1 30); do
-  code=\$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:\$HTTP_PORT/api/todos" || true)
+  code=\$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:\$HTTP_PORT/api/health" || true)
   [ "\$code" = "200" ] && break
   sleep 1
 done
