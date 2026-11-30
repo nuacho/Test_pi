@@ -1,3 +1,13 @@
 node_modules/
 dist/
 .chrome-debug/
+.pi/
+vite.log
+*.log
+
+# SQLite-база (backend)
+apps/backend/data/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal

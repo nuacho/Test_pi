@@ -32,7 +32,7 @@ fail() { printf '\033[1;31m[deploy] ОШИБКА:\033[0m %s\n' "$*" >&2; exit 1;
 # ----- 0. Проверки -----
 cd "$(dirname "$0")"
 
-for f in Dockerfile docker-compose.yml package.json package-lock.json vite.config.js index.html server/server.js; do
+for f in Dockerfile docker-compose.yml package.json package-lock.json apps/backend/src/server.js apps/backend/src/db.js apps/frontend/src/App.vue; do
   [ -f "$f" ] || fail "не найден $f — запускайте скрипт из корня проекта"
 done
 
@@ -43,9 +43,12 @@ log "Проверка связи с $HOST..."
 TARBALL="$(mktemp -u /tmp/todo-app-XXXX).tar.gz"
 log "Упаковка исходников в $(basename "$TARBALL")..."
 tar -czf "$TARBALL" \
+  --exclude='apps/backend/data' \
+  --exclude='node_modules' \
+  --exclude='dist' \
   Dockerfile .dockerignore docker-compose.yml \
-  package.json package-lock.json vite.config.js index.html \
-  src server
+  package.json package-lock.json \
+  apps/backend apps/frontend
 
 # ----- 2. Заливка на сервер -----
 log "Загрузка на сервер..."
@@ -111,7 +114,7 @@ systemctl restart "\$SERVICE"
 
 # ждём, пока приложение начнёт отвечать
 for i in \$(seq 1 30); do
-  code=\$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:\$HTTP_PORT/" || true)
+  code=\$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:\$HTTP_PORT/api/todos" || true)
   [ "\$code" = "200" ] && break
   sleep 1
 done

@@ -1,6 +1,9 @@
 # Todo List — продакшн-запуск через nginx-proxy.
 # Сеть nginx-proxy должна существовать: docker network create nginx-proxy
 # Маршрутизация и TLS — через nginx-proxy (VIRTUAL_HOST) + acme-companion (LETSENCRYPT_*).
+#
+# Внутри одного образа: /api/* обрабатывает backend (SQLite), всё остальное —
+# собранный frontend (SPA-fallback).
 
 services:
   app:
@@ -14,6 +17,8 @@ services:
       LETSENCRYPT_EMAIL: svborisov@gmail.com
     ports:
       - "3000:3000"   # прямой доступ по http://IP:3000 (не обязателен для работы через nginx-proxy)
+    volumes:
+      - todo-data:/app/apps/backend/data   # SQLite-файл БД переживает пересоздание контейнера
     networks:
       - proxy
 
@@ -21,3 +26,6 @@ networks:
   proxy:
     external: true
     name: nginx-proxy
+
+volumes:
+  todo-data:

@@ -4,6 +4,7 @@ dist
 .chrome-debug
 .pi
 *.png
-!public/**/*.png
+*.log
+apps/backend/data
 deploy.sh
 README.md

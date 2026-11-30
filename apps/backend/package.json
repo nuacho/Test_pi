@@ -1,0 +1,15 @@
+{
+  "name": "@todo/backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "HTTP API + раздача статики для Todo List (SQLite, без внешних зависимостей)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
