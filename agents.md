@@ -8,6 +8,14 @@
 Интерфейс на русском. Задачи хранятся в **общей таблице БД на всех**
 (без аутентификации и привязки к пользователю), фронтенд забирает их через API.
 
+## Текущий статус
+
+- Monorepo-рефакторинг закоммичен и запушен: `31de722` в `origin/main`
+  (репозиторий `git@github.com:nuacho/Test_pi.git`).
+- Прод задеплоен и проверен (2026-11-30): API и статика отвечают на
+  https://nuacho.hopto.org, CRUD через прод-API работает (UTF-8 корректен),
+  volume с SQLite переживает перезапуск контейнера.
+
 ## Структура проекта (monorepo, npm workspaces)
 
 ```
@@ -61,7 +69,8 @@ CREATE TABLE todos (
 Путь к БД: переменная окружения `DB_PATH` (по умолчанию `apps/backend/data/todos.db`).
 Каталог `apps/backend/data/` и `*.db` — в `.gitignore`; в docker-compose
 к файлу подключён volume `todo-data:/app/apps/backend/data` (данные переживают
-пересоздание контейнера). Путь к раздаваемой статике — `STATIC_DIR`
+пересоздание контейнера; фактическое имя volume на сервере с префиксом
+проекта — `todo-app_todo-data`). Путь к раздаваемой статике — `STATIC_DIR`
 (по умолчанию `apps/frontend/dist`).
 
 ## Функционал фронтенда
@@ -156,7 +165,7 @@ TLS/маршрутизация — через внешний nginx-proxy + acme-
 | systemd-сервис | `todo-app` (`systemctl status todo-app`, логи: `journalctl -u todo-app`) |
 | Порт приложения | 3000 (прямой доступ: `http://104.253.134.74:3000`) |
 | Публичный URL | https://nuacho.hopto.org |
-| Volume БД | docker volume `todo-data` → `/app/apps/backend/data` в контейнере |
+| Volume БД | docker volume `todo-data` (на сервере — `todo-app_todo-data`) → `/app/apps/backend/data` в контейнере |
 
 Значения из `docker-compose.yml`: `VIRTUAL_HOST=nuacho.hopto.org`,
 `LETSENCRYPT_HOST=nuacho.hopto.org`, `LETSENCRYPT_EMAIL=svborisov@gmail.com`.
@@ -184,14 +193,18 @@ bash deploy.sh
 4. Ждёт HTTP 200 на `http://127.0.0.1:3000/api/todos`, иначе показывает
    `journalctl -u todo-app`.
 
-**Итоговый порядок обновления прод-версии:** внести правки → закоммитить → `bash deploy.sh`.
+**Итоговый порядок обновления прод-версии:** внести правки → закоммитить →
+запушить в `origin/main` → `bash deploy.sh` → проверить
+`https://nuacho.hopto.org/api/todos`.
 
 ## Полезные проверки
 
 - Лог backend: `backend.log` в корне; лог Vite: `vite.log`.
 - Ошибки в браузере: `list_console_messages` (chrome-devtools).
-- Проверка API: `curl http://localhost:3001/api/todos` (напрямую)
-  или `http://localhost:5173/api/todos` (через прокси Vite).
-- Посмотреть содержимое БД: `node -e "..."` с `node:sqlite` или любой SQLite-клиент
-  по пути `apps/backend/data/todos.db`.
+- Проверка API: `curl http://localhost:3001/api/todos` (напрямую),
+  `http://localhost:5173/api/todos` (через прокси Vite),
+  `https://nuacho.hopto.org/api/todos` (прод).
+- Посмотреть содержимое локальной БД: `node -e "..."` с `node:sqlite` или любой
+  SQLite-клиент по пути `apps/backend/data/todos.db`. БД прода — на сервере
+  в volume `todo-app_todo-data` (`docker exec todo-app ls -la /app/apps/backend/data`).
 - Данные общие для всех клиентов (одна таблица в SQLite, без пользователей).
