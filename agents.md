@@ -215,6 +215,10 @@ bash deploy.sh
 
 ## Полезные проверки
 
+- **Тесты** — как запускать и как писать: см. `docs/testing.md`
+  (`npm test` — все, `npm run test:e2e` — только e2e). После каждого нового
+  функционала запускать e2e, перед коммитом — весь набор.
+
 - Лог backend: `backend.log` в корне; лог Vite: `vite.log`.
 - Ошибки в браузере: `list_console_messages` (chrome-devtools).
 - Проверка API: `curl http://localhost:3001/api/health` (без сессии),
